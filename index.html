@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recall Trainer</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #17181c;
+      --muted: #6b7280;
+      --border: #d8dce5;
+      --accent: #315efb;
+      --accent-dark: #2448c7;
+      --correct: #16803d;
+      --incorrect: #c62828;
+      --soft: #eef1f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      width: min(900px, calc(100% - 32px));
+      margin: 48px auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+    }
+
+    .subtitle {
+      margin: 0 0 28px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font: inherit;
+      font-size: 16px;
+      line-height: 1.6;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(49,94,251,0.12);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .primary:hover { background: var(--accent-dark); }
+
+    .secondary {
+      background: var(--soft);
+      color: var(--text);
+    }
+
+    .danger {
+      background: #fcecec;
+      color: #a81e1e;
+    }
+
+    .hidden { display: none !important; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      background: var(--soft);
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .typing-wrap {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: white;
+      overflow: hidden;
+    }
+
+    #feedback {
+      min-height: 250px;
+      padding: 18px;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+                   "Liberation Mono", monospace;
+      font-size: 17px;
+      line-height: 1.65;
+    }
+
+    #recallInput {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 250px;
+      resize: none;
+      border: 0;
+      padding: 18px;
+      background: transparent;
+      color: transparent;
+      caret-color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+                   "Liberation Mono", monospace;
+      font-size: 17px;
+      line-height: 1.65;
+      overflow: hidden;
+    }
+
+    #recallInput:focus {
+      box-shadow: inset 0 0 0 2px var(--accent);
+      border: 0;
+    }
+
+    .correct { color: var(--correct); }
+    .incorrect {
+      color: var(--incorrect);
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+    .extra {
+      color: var(--incorrect);
+      background: #fff0f0;
+    }
+
+    .message {
+      margin-top: 14px;
+      min-height: 24px;
+      font-weight: 700;
+    }
+
+    .success {
+      color: var(--correct);
+    }
+
+    .reveal-box {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      background: #fafbfe;
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .dot.correct-dot { background: var(--correct); }
+    .dot.incorrect-dot { background: var(--incorrect); }
+
+    @media (max-width: 560px) {
+      main {
+        width: min(100% - 20px, 900px);
+        margin: 20px auto;
+      }
+      .card { padding: 18px; }
+      #feedback, #recallInput {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <section class="card">
+      <h1>Recall Trainer</h1>
+      <p class="subtitle">
+        Paste something you want to memorise, hide it, then reproduce it exactly from memory.
+        Matching characters appear green; mistakes appear red.
+      </p>
+
+      <section id="setupScreen">
+        <label for="sourceText">Text to memorise</label>
+        <textarea
+          id="sourceText"
+          placeholder="Paste your paragraph, speech, quotation, notes, etc. here..."
+        ></textarea>
+
+        <div class="actions">
+          <button id="startBtn" class="primary" type="button">Start recall</button>
+          <button id="clearSourceBtn" class="secondary" type="button">Clear</button>
+        </div>
+
+        <p id="setupMessage" class="message" aria-live="polite"></p>
+      </section>
+
+      <section id="recallScreen" class="hidden">
+        <div class="topbar">
+          <strong>Type the text from memory</strong>
+          <div class="stats">
+            <span class="pill" id="progressStat">0 / 0 characters</span>
+            <span class="pill" id="accuracyStat">Accuracy: 100%</span>
+          </div>
+        </div>
+
+        <div class="typing-wrap" id="typingWrap">
+          <div id="feedback" aria-hidden="true"></div>
+          <textarea
+            id="recallInput"
+            aria-label="Type the memorised text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          ></textarea>
+        </div>
+
+        <div class="legend">
+          <span><span class="dot correct-dot"></span>Correct</span>
+          <span><span class="dot incorrect-dot"></span>Incorrect</span>
+        </div>
+
+        <p id="recallMessage" class="message" aria-live="polite"></p>
+
+        <div class="actions">
+          <button id="revealBtn" class="secondary" type="button">Reveal original</button>
+          <button id="retryBtn" class="secondary" type="button">Retry</button>
+          <button id="newTextBtn" class="danger" type="button">New text</button>
+        </div>
+
+        <div id="revealBox" class="reveal-box hidden"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const setupScreen = document.getElementById("setupScreen");
+    const recallScreen = document.getElementById("recallScreen");
+
+    const sourceText = document.getElementById("sourceText");
+    const recallInput = document.getElementById("recallInput");
+    const feedback = document.getElementById("feedback");
+
+    const startBtn = document.getElementById("startBtn");
+    const clearSourceBtn = document.getElementById("clearSourceBtn");
+    const revealBtn = document.getElementById("revealBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    const newTextBtn = document.getElementById("newTextBtn");
+
+    const setupMessage = document.getElementById("setupMessage");
+    const recallMessage = document.getElementById("recallMessage");
+    const revealBox = document.getElementById("revealBox");
+
+    const progressStat = document.getElementById("progressStat");
+    const accuracyStat = document.getElementById("accuracyStat");
+    const typingWrap = document.getElementById("typingWrap");
+
+    let targetText = "";
+
+    function normalizeNewlines(text) {
+      return text.replace(/\r\n?/g, "\n");
+    }
+
+    function escapeHtml(character) {
+      return character
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function updateFeedback() {
+      const typed = normalizeNewlines(recallInput.value);
+      let output = "";
+      let correctCount = 0;
+
+      for (let i = 0; i < typed.length; i++) {
+        const char = typed[i];
+        const expected = targetText[i];
+
+        if (expected !== undefined && char === expected) {
+          correctCount++;
+          output += `<span class="correct">${escapeHtml(char)}</span>`;
+        } else {
+          const cls = expected === undefined ? "extra" : "incorrect";
+          output += `<span class="${cls}">${escapeHtml(char)}</span>`;
+        }
+      }
+
+      // Keep spaces/new lines visible even when empty.
+      feedback.innerHTML = output || "&nbsp;";
+
+      const comparedLength = typed.length;
+      const accuracy = comparedLength === 0
+        ? 100
+        : Math.round((correctCount / comparedLength) * 100);
+
+      progressStat.textContent =
+        `${typed.length} / ${targetText.length} characters`;
+      accuracyStat.textContent = `Accuracy: ${accuracy}%`;
+
+      if (typed === targetText && targetText.length > 0) {
+        recallMessage.textContent = "Perfect — exact match.";
+        recallMessage.classList.add("success");
+      } else {
+        recallMessage.textContent = "";
+        recallMessage.classList.remove("success");
+      }
+
+      autoGrow();
+    }
+
+    function autoGrow() {
+      recallInput.style.height = "auto";
+      const height = Math.max(250, recallInput.scrollHeight);
+      recallInput.style.height = `${height}px`;
+      feedback.style.minHeight = `${height}px`;
+      typingWrap.style.minHeight = `${height}px`;
+    }
+
+    function startRecall() {
+      targetText = normalizeNewlines(sourceText.value);
+
+      if (!targetText.trim()) {
+        setupMessage.textContent = "Paste some text first.";
+        sourceText.focus();
+        return;
+      }
+
+      setupMessage.textContent = "";
+      recallInput.value = "";
+      revealBox.textContent = targetText;
+      revealBox.classList.add("hidden");
+      revealBtn.textContent = "Reveal original";
+
+      setupScreen.classList.add("hidden");
+      recallScreen.classList.remove("hidden");
+
+      updateFeedback();
+      recallInput.focus();
+    }
+
+    function retry() {
+      recallInput.value = "";
+      recallMessage.textContent = "";
+      revealBox.classList.add("hidden");
+      revealBtn.textContent = "Reveal original";
+      updateFeedback();
+      recallInput.focus();
+    }
+
+    function newText() {
+      targetText = "";
+      recallInput.value = "";
+      feedback.innerHTML = "";
+      recallMessage.textContent = "";
+      revealBox.classList.add("hidden");
+
+      recallScreen.classList.add("hidden");
+      setupScreen.classList.remove("hidden");
+
+      sourceText.focus();
+    }
+
+    startBtn.addEventListener("click", startRecall);
+
+    clearSourceBtn.addEventListener("click", () => {
+      sourceText.value = "";
+      setupMessage.textContent = "";
+      sourceText.focus();
+    });
+
+    recallInput.addEventListener("input", updateFeedback);
+
+    revealBtn.addEventListener("click", () => {
+      const isHidden = revealBox.classList.contains("hidden");
+      revealBox.classList.toggle("hidden");
+      revealBtn.textContent = isHidden ? "Hide original" : "Reveal original";
+    });
+
+    retryBtn.addEventListener("click", retry);
+    newTextBtn.addEventListener("click", newText);
+  </script>
+</body>
+</html>
